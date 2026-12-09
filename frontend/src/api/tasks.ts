@@ -16,16 +16,28 @@ export async function getTask(taskId: string): Promise<Task | undefined> {
   return tasks.find((task) => task.id === taskId);
 }
 
-export async function startTask(taskId: string): Promise<Task> {
-  const task = await getTask(taskId);
+export function startTask(taskId: string): Promise<Task> {
+  return transitionTask(taskId, 'open', 'in-progress');
+}
 
+export function completeTask(taskId: string): Promise<Task> {
+  return transitionTask(taskId, 'in-progress', 'done');
+}
+
+async function transitionTask(taskId: string, fromStatus: Task['status'], toStatus: Task['status']): Promise<Task> {
+  const task = await getTask(taskId);
   if (!task)
     throw new Error('Task not found');
 
-  if (task.status !== 'open')
+  if (task.status !== fromStatus)
     return task;
 
-  const updatedTask: Task = { ...task, status: 'in-progress' };
-  tasks = tasks.map((task) => (task.id === taskId ? updatedTask : task));
+  const updatedTask: Task = { ...task, status: toStatus };
+  tasks = tasks.map((currentTask) => {
+    if (currentTask.id === taskId)
+      return updatedTask;
+
+    return currentTask;
+  });
   return updatedTask;
 }

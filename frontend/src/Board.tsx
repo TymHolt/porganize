@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { listTasks, startTask, type Task } from './api/tasks.ts'
+import { completeTask, listTasks, startTask, type Task } from './api/tasks.ts';
 import BoardColumn from './BoardColumn.tsx'
 import './Board.css'
 
@@ -7,11 +7,33 @@ type BoardProps = {
   title?: string
 }
 
-const columns: { title: string; status: Task['status'] }[] = [
-  { title: 'Open', status: 'open' },
-  { title: 'In Progress', status: 'in-progress' },
+type TaskAction = {
+  label: string;
+  updateTask: (taskId: string) => Promise<Task>;
+  errorMessage: string;
+};
+
+const columns: { title: string; status: Task['status']; action?: TaskAction }[] = [
+  {
+    title: 'Open',
+    status: 'open',
+    action: {
+      label: 'Start task',
+      updateTask: startTask,
+      errorMessage: 'Could not start the task',
+    },
+  },
+  {
+    title: 'In Progress',
+    status: 'in-progress',
+    action: {
+      label: 'Complete task',
+      updateTask: completeTask,
+      errorMessage: 'Could not complete the task',
+    },
+  },
   { title: 'Done', status: 'done' },
-]
+];
 
 export default function Board({ title }: BoardProps) {
   const [tasks, setTasks] = useState<Task[]>([])
@@ -41,16 +63,16 @@ export default function Board({ title }: BoardProps) {
     }
   }, [])
 
-  async function handleStartTask(taskId: string) {
+  async function handleTaskAction(taskId: string, action: TaskAction) {
     setError(undefined);
 
     try {
-      const updatedTask = await startTask(taskId);
+      const updatedTask = await action.updateTask(taskId);
       setTasks((currentTasks) =>
         currentTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task))
       );
     } catch {
-      setError('Could not start the task');
+      setError(action.errorMessage);
     }
   }
 
@@ -61,12 +83,15 @@ export default function Board({ title }: BoardProps) {
       {error && <p role="alert">{error}</p>}
 
       <div className="board-columns">
-        {columns.map((column) => (
+        {columns.map(({ title, status, action }) => (
           <BoardColumn
-            key={column.status}
-            title={column.title}
-            tasks={tasks.filter((task) => task.status === column.status)}
-            onStartTask={column.status === 'open' ? handleStartTask : undefined}
+            key={status}
+            title={title}
+            tasks={tasks.filter((task) => task.status === status)}
+            taskAction={action && {
+              label: action.label,
+              onClick: (taskId) => void handleTaskAction(taskId, action),
+            }}
           />
         ))}
       </div>

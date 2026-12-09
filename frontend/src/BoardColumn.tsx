@@ -1,10 +1,13 @@
 type BoardColumnProps = {
   title: string
   tasks: { id: string; title: string }[]
-  onStartTask?: (taskId: string) => void
-}
+  taskAction?: {
+    label: string;
+    onClick: (taskId: string) => void;
+  };
+};
 
-export default function BoardColumn({ title, tasks, onStartTask }: BoardColumnProps) {
+export default function BoardColumn({ title, tasks, taskAction }: BoardColumnProps) {
   return (
     <section>
       <h2>{title}</h2>
@@ -14,9 +17,9 @@ export default function BoardColumn({ title, tasks, onStartTask }: BoardColumnPr
           {tasks.map((task) => (
             <li key={task.id}>
               {task.title}{' '}
-              {onStartTask && (
-                <button type="button" onClick={() => onStartTask(task.id)}>
-                  Start task
+              {taskAction && (
+                <button type="button" onClick={() => taskAction.onClick(task.id)}>
+                  {taskAction.label}
                 </button>
               )}
             </li>
@@ -24,5 +27,5 @@ export default function BoardColumn({ title, tasks, onStartTask }: BoardColumnPr
         </ul>
       )}
     </section>
-  )
+  );
 }
