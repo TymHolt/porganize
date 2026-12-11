@@ -7,6 +7,7 @@ export type Task = {
 let tasks: Task[] = [
   { id: '1', title: 'Design the home page', status: 'open' },
 ]
+let nextTaskId = 2;
 
 export async function listTasks(): Promise<Task[]> {
   return tasks;
@@ -14,6 +15,22 @@ export async function listTasks(): Promise<Task[]> {
 
 export async function getTask(taskId: string): Promise<Task | undefined> {
   return tasks.find((task) => task.id === taskId);
+}
+
+export async function createTask(title: string): Promise<Task> {
+  const trimmedTitle = title.trim();
+  if (!trimmedTitle)
+    throw new Error('Task title is required');
+
+  const task: Task = {
+    id: String(nextTaskId),
+    title: trimmedTitle,
+    status: 'open',
+  };
+
+  nextTaskId += 1;
+  tasks = [...tasks, task];
+  return task;
 }
 
 export function startTask(taskId: string): Promise<Task> {

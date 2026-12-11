@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { completeTask, listTasks, startTask, type Task } from './api/tasks.ts';
+import { completeTask, createTask, listTasks, startTask, type Task } from './api/tasks.ts';
 import BoardColumn from './BoardColumn.tsx'
 import './Board.css'
 
@@ -39,6 +39,9 @@ export default function Board({ title }: BoardProps) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string>()
+  const [taskTitle, setTaskTitle] = useState('');
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const canCreateTask = !isLoading && !isCreatingTask && taskTitle.trim().length > 0;
 
   useEffect(() => {
     let active = true
@@ -63,6 +66,24 @@ export default function Board({ title }: BoardProps) {
     }
   }, [])
 
+  async function handleCreateTask() {
+    if (!canCreateTask)
+      return;
+
+    setError(undefined);
+    setIsCreatingTask(true);
+
+    try {
+      const newTask = await createTask(taskTitle);
+      setTasks((currentTasks) => [...currentTasks, newTask]);
+      setTaskTitle('');
+    } catch {
+      setError('Could not add the task');
+    } finally {
+      setIsCreatingTask(false);
+    }
+  }
+
   async function handleTaskAction(taskId: string, action: TaskAction) {
     setError(undefined);
 
@@ -81,6 +102,27 @@ export default function Board({ title }: BoardProps) {
       {title && <h1>{title}</h1>}
       {isLoading && <p role="status">Loading tasks...</p>}
       {error && <p role="alert">{error}</p>}
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleCreateTask();
+        }}
+      >
+        <label>
+          Task title{' '}
+          <input
+            type="text"
+            value={taskTitle}
+            onChange={(event) => setTaskTitle(event.target.value)}
+            readOnly={isCreatingTask}
+            required
+          />
+        </label>
+        <button type="submit" disabled={!canCreateTask}>
+          Add task
+        </button>
+      </form>
 
       <div className="board-columns">
         {columns.map(({ title, status, action }) => (
